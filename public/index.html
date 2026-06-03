@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meeting → Action Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b1020;
+  --bg2:#11182c;
+  --surface:#141c32;
+  --surface2:#1a2440;
+  --surface3:#202d4e;
+  --border:rgba(167,182,255,.14);
+  --text:#eef2ff;
+  --muted:#a8b3d9;
+  --subtle:#7180ae;
+  --accent:#5dd6c6;
+  --accent2:#8f7bff;
+  --accent3:#ffd166;
+  --red:#ff6b6b;
+  --green:#44d19d;
+  --amber:#ffbe55;
+  --shadow:0 24px 80px rgba(5,8,18,.45);
+}
+html,body{height:100%}
+body{
+  font-family:'DM Sans',sans-serif;
+  color:var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(93,214,198,.15), transparent 28%),
+    radial-gradient(circle at top right, rgba(143,123,255,.18), transparent 32%),
+    linear-gradient(180deg, #09111f 0%, #0b1020 48%, #09111f 100%);
+}
+a{color:inherit}
+button,input,select,textarea{font:inherit}
+
+.shell{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+.topbar{
+  display:flex;align-items:center;gap:16px;justify-content:space-between;
+  padding:18px 28px;border-bottom:1px solid var(--border);
+  background:rgba(10,16,31,.72);backdrop-filter:blur(18px);position:sticky;top:0;z-index:20
+}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-mark{
+  width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(135deg, rgba(93,214,198,.22), rgba(143,123,255,.22));
+  border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow);font-size:18px
+}
+.brand-copy h1{font-size:16px;line-height:1.2;letter-spacing:-.03em}
+.brand-copy p{font-size:12px;color:var(--muted);margin-top:2px}
+.status-pill{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;
+  background:rgba(93,214,198,.08);border:1px solid rgba(93,214,198,.18);color:#c7fff6;font-size:12px
+}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 6px rgba(68,209,157,.12)}
+
+.content{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:0}
+.sidebar{
+  padding:20px 16px;border-right:1px solid var(--border);
+  background:linear-gradient(180deg, rgba(20,28,50,.85), rgba(11,16,32,.75));
+  backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:12px
+}
+.nav-section{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--subtle);padding:8px 12px 0}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;cursor:pointer;
+  color:var(--muted);border:1px solid transparent;transition:all .18s ease;background:transparent
+}
+.nav-item:hover{background:rgba(255,255,255,.03);color:var(--text)}
+.nav-item.active{background:linear-gradient(135deg, rgba(93,214,198,.10), rgba(143,123,255,.10));border-color:rgba(255,255,255,.08);color:var(--text)}
+.nav-icon{width:22px;text-align:center}
+.sidebar-foot{margin-top:auto;padding:14px;border-top:1px solid var(--border);color:var(--subtle);font-size:12px;line-height:1.65}
+
+.main{padding:24px;overflow:auto}
+.panel{display:none}
+.panel.active{display:block}
+.grid-main{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:22px;align-items:start}
+.hero{
+  padding:26px;border:1px solid var(--border);border-radius:24px;background:rgba(20,28,50,.78);box-shadow:var(--shadow)
+}
+.hero h2{font-size:30px;line-height:1.06;letter-spacing:-.05em;margin-bottom:12px}
+.hero p{color:var(--muted);line-height:1.75;font-size:14px}
+.hero-strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.chip{padding:7px 11px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:#d7ddf7;font-size:12px}
+
+.form-card,.output-card,.writeup-card{
+  border:1px solid var(--border);border-radius:24px;background:rgba(20,28,50,.84);box-shadow:var(--shadow)
+}
+.form-card{padding:22px}
+.section-title{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#cfe0ff;margin-bottom:16px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label{font-size:12px;color:var(--muted)}
+input[type=text],select,textarea{
+  width:100%;border-radius:16px;border:1px solid var(--border);background:rgba(10,16,31,.75);color:var(--text);
+  padding:12px 14px;outline:none;transition:border-color .16s ease, transform .16s ease
+}
+input[type=text]:focus,select:focus,textarea:focus{border-color:rgba(93,214,198,.45);transform:translateY(-1px)}
+textarea{min-height:300px;resize:vertical;line-height:1.7;font-size:13px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.btn{
+  appearance:none;border:none;border-radius:14px;padding:12px 18px;font-weight:700;cursor:pointer;transition:transform .16s ease, opacity .16s ease;
+  display:inline-flex;align-items:center;gap:8px
+}
+.btn:hover{transform:translateY(-1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-primary{background:linear-gradient(135deg, var(--accent), #72f0df);color:#03121b}
+.btn-ghost{background:rgba(255,255,255,.04);color:var(--text);border:1px solid var(--border)}
+.btn-sm{padding:8px 12px;font-size:12px;border-radius:12px}
+.select-mini{width:auto;min-width:180px}
+
+.status-box{
+  margin-top:16px;border-radius:16px;border:1px solid var(--border);background:rgba(10,16,31,.72);padding:14px 16px;
+  font-family:'DM Mono',monospace;font-size:12px;line-height:1.7;color:var(--muted);min-height:54px
+}
+.status-box.running{border-color:rgba(93,214,198,.35);color:#baf8ef}
+.status-box.done{border-color:rgba(68,209,157,.35);color:#bff3de}
+.status-box.error{border-color:rgba(255,107,107,.35);color:#ffd1d1}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.12);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.output-card{padding:22px;min-height:calc(100vh - 126px)}
+.output-empty,.output-loading,.output-error{display:grid;place-items:center;min-height:420px;text-align:center;color:var(--muted)}
+.empty-icon{font-size:38px;margin-bottom:14px}
+.empty-title{font-size:18px;color:var(--text);margin-bottom:8px}
+.empty-copy{max-width:520px;line-height:1.7}
+.skeleton{border-radius:18px;background:linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.08), rgba(255,255,255,.04));background-size:200% 100%;animation:shimmer 1.4s infinite;margin-bottom:12px;height:16px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton.big{height:84px}
+
+.output-head{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;margin-bottom:18px}
+.output-head h3{font-size:26px;line-height:1.1;letter-spacing:-.04em;margin-bottom:6px}
+.output-head p{color:var(--muted);line-height:1.6}
+.action-row{display:flex;gap:10px;flex-wrap:wrap}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.metric{padding:16px;border-radius:18px;border:1px solid var(--border);background:rgba(255,255,255,.03)}
+.metric-value{font-size:28px;font-weight:800;line-height:1;margin-bottom:6px}
+.metric-label{font-size:12px;color:var(--muted)}
+.metric.a .metric-value{color:var(--accent)}
+.metric.b .metric-value{color:var(--green)}
+.metric.c .metric-value{color:var(--amber)}
+.metric.d .metric-value{color:var(--red)}
+
+.card{border:1px solid var(--border);border-radius:20px;background:rgba(255,255,255,.03);overflow:hidden;margin-bottom:14px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
+.card-title{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.card-body{padding:16px}
+.card-note{font-size:12px;color:var(--muted)}
+.ci{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px;flex:0 0 auto}
+.ci-blue{background:rgba(93,214,198,.12);color:#bdf5ec}
+.ci-green{background:rgba(68,209,157,.12);color:#d0faeb}
+.ci-amber{background:rgba(255,190,85,.12);color:#ffe2af}
+.ci-red{background:rgba(255,107,107,.12);color:#ffd5d5}
+.ci-purple{background:rgba(143,123,255,.14);color:#dfd8ff}
+
+.summary-text,.body-copy{color:var(--muted);line-height:1.75;font-size:14px;white-space:pre-wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid transparent}
+.pill.red{background:rgba(255,107,107,.12);color:#ffd1d1;border-color:rgba(255,107,107,.2)}
+.pill.amber{background:rgba(255,190,85,.12);color:#ffe1aa;border-color:rgba(255,190,85,.2)}
+.pill.green{background:rgba(68,209,157,.12);color:#d0faeb;border-color:rgba(68,209,157,.2)}
+.pill.blue{background:rgba(93,214,198,.1);color:#baf8ef;border-color:rgba(93,214,198,.2)}
+.pill.gray{background:rgba(255,255,255,.06);color:#d5dcf8;border-color:var(--border)}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.list-item{padding:13px 14px;border-radius:16px;background:rgba(10,16,31,.65);border:1px solid var(--border)}
+.list-item.high{border-left:4px solid var(--red)}
+.list-item.medium{border-left:4px solid var(--amber)}
+.list-item.low{border-left:4px solid var(--green)}
+.list-title{font-weight:700;margin-bottom:6px;line-height:1.45}
+.list-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:12px;line-height:1.7}
+.list-flag{margin-top:8px;color:#ffdca3;font-size:12px;line-height:1.6}
+.kv{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.kv span{font-size:12px;color:var(--muted)}
+.kv strong{color:var(--text)}
+
+.question{padding:12px 14px;border-radius:16px;background:rgba(10,16,31,.65);border:1px solid var(--border);display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.question-mark{color:var(--amber);font-weight:800;flex:0 0 auto}
+
+.workflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.workflow-step{padding:13px 14px;border-radius:16px;background:rgba(10,16,31,.65);border:1px solid var(--border)}
+.workflow-step strong{display:block;font-size:13px;margin-bottom:6px}
+.workflow-step span{font-size:12px;color:var(--muted);line-height:1.6}
+
+.codebox{font-family:'DM Mono',monospace;font-size:12px;line-height:1.8;white-space:pre-wrap;background:rgba(10,16,31,.72);border:1px solid var(--border);border-radius:18px;padding:16px;color:#dce5ff}
+.email-subject{font-weight:800;color:#cfe0ff;margin-bottom:10px}
+
+.writeup-card{padding:24px;max-width:920px}
+.writeup-card h2{font-size:30px;line-height:1.1;letter-spacing:-.05em;margin-bottom:8px}
+.writeup-card p,.writeup-card li{color:var(--muted);line-height:1.8;font-size:14px}
+.writeup-card h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#d8e6ff;margin:22px 0 8px}
+.writeup-card ul{padding-left:18px}
+.arch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.arch-node{padding:12px;border-radius:16px;background:rgba(10,16,31,.65);border:1px solid var(--border);text-align:center}
+.arch-node span{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+
+@media (max-width: 1120px){
+  .content{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .grid-main{grid-template-columns:1fr}
+  .metrics,.workflow,.arch{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width: 760px){
+  .topbar{padding:16px 18px;flex-direction:column;align-items:flex-start}
+  .main{padding:16px}
+  .field-row,.metrics,.workflow,.arch{grid-template-columns:1fr}
+  .output-card{min-height:auto}
+  .output-head{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">⚙</div>
+      <div class="brand-copy">
+        <h1>Meeting → Action Pipeline</h1>
+        <p>Autonomous workflow automation with extraction, branching, and escalation</p>
+      </div>
+    </div>
+    <div class="status-pill"><span class="status-dot"></span><span id="mode-pill">Ready</span></div>
+  </header>
+
+  <div class="content">
+    <aside class="sidebar">
+      <div class="nav-section">Workflow</div>
+      <div class="nav-item active" onclick="nav('agent', this)"><span class="nav-icon">⚡</span><span>Run Agent</span></div>
+      <div class="nav-item" onclick="nav('output', this)"><span class="nav-icon">📊</span><span>Output</span></div>
+      <div class="nav-item" onclick="nav('writeup', this)"><span class="nav-icon">📄</span><span>Write-Up</span></div>
+      <div class="sidebar-foot">Local Node backend · Groq-backed when available · Heuristic fallback for resilience</div>
+    </aside>
+
+    <main class="main">
+      <section class="panel active" id="panel-agent">
+        <div class="grid-main">
+          <div>
+            <div class="hero">
+              <h2>Turn a transcript into an agentic workflow.</h2>
+              <p>The system extracts action items, assigns owners, detects blockers and approvals, generates escalations, and formats outputs for Slack and email. It is designed to behave like a real workflow engine, not just a summarizer.</p>
+              <div class="hero-strip">
+                <div class="chip">Agent Decisions</div>
+                <div class="chip">Escalations</div>
+                <div class="chip">Branching Logic</div>
+                <div class="chip">Failure Handling</div>
+              </div>
+            </div>
+
+            <div style="height:14px"></div>
+
+            <div class="form-card">
+              <div class="section-title">Input</div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="org">Team / Organization</label>
+                  <input type="text" id="org" placeholder="e.g. Recruitment Team, Acme Corp">
+                </div>
+                <div class="field">
+                  <label for="mtype">Meeting Type</label>
+                  <select id="mtype">
+                    <option value="Strategy Meeting" selected>Strategy Meeting</option>
+                    <option value="Sprint Planning">Sprint Planning</option>
+                    <option value="Daily Standup">Daily Standup</option>
+                    <option value="Client Call">Client Call</option>
+                    <option value="Incident Review">Incident Review</option>
+                    <option value="General Meeting">General Meeting</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="transcript">Transcript</label>
+                <textarea id="transcript" placeholder="Paste the meeting transcript here. It can be messy, timestamped, and full of speaker turns."></textarea>
+              </div>
+
+              <div class="controls">
+                <button class="btn btn-primary" id="run-btn" onclick="runAgent()">⚡ Run Agent</button>
+                <button class="btn btn-ghost" onclick="loadDemo()">Load Demo</button>
+                <select id="fmt" class="select-mini">
+                  <option value="both">Slack + Email</option>
+                  <option value="slack">Slack Only</option>
+                  <option value="email">Email Only</option>
+                </select>
+              </div>
+
+              <div id="status" class="status-box">Ready. Paste a transcript and run the agent.</div>
+            </div>
+          </div>
+
+          <div class="output-card" id="output-panel">
+            <div id="output-content">
+              <div class="output-empty">
+                <div>
+                  <div class="empty-icon">📎</div>
+                  <div class="empty-title">No analysis yet</div>
+                  <div class="empty-copy">Run the agent to see structured action items, decisions, unresolved questions, escalations, workflow stages, and channel-ready outputs.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-output">
+        <div class="output-card" style="min-height:calc(100vh - 126px)">
+          <div id="output-content-2">
+            <div class="output-empty">
+              <div>
+                <div class="empty-icon">📈</div>
+                <div class="empty-title">Analysis will appear here</div>
+                <div class="empty-copy">Use the agent tab to process a transcript. This view will mirror the latest run.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-writeup">
+        <div class="writeup-card">
+          <h2>Meeting-to-Action Pipeline</h2>
+          <p>This project converts a meeting transcript into a structured workflow output: participants, decisions, action items, agent decisions, escalations, Slack summary, and email draft. The backend now performs structured normalization and fallback logic so the app remains usable even if the LLM returns imperfect JSON.</p>
+
+          <h3>Architecture</h3>
+          <div class="arch">
+            <div class="arch-node">Transcript<span>raw input</span></div>
+            <div class="arch-node">Extract<span>participants, decisions, actions</span></div>
+            <div class="arch-node">Branch<span>risks, blockers, approvals</span></div>
+            <div class="arch-node">Escalate<span>notify humans when needed</span></div>
+          </div>
+
+          <h3>Assignment Alignment</h3>
+          <ul>
+            <li>Real workflow automation: the app produces action routing, escalation logic, and ready-to-use communication outputs.</li>
+            <li>Autonomous decision making: the agent decides whether to proceed, clarify, or escalate based on detected risk signals.</li>
+            <li>Branching logic: missing owners, approvals, deadlines, and dependencies change the output path.</li>
+            <li>Failure handling: malformed model output falls back to a deterministic heuristic pipeline.</li>
+            <li>Production-ready UI: loading, error, empty, and success states are all rendered explicitly.</li>
+          </ul>
+
+          <h3>How to Run</h3>
+          <p>Open the app locally after installing dependencies and setting <strong>GROQ_API_KEY</strong> in <code>.env</code>. If the key is absent, the backend uses the local heuristic pipeline so the assignment still demonstrates the workflow end-to-end.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const DEMO = `[09:02] Sarah Chen: We need to finalize the Q3 launch before Thursday.
+[09:03] Marcus: The landing page is ready, I will review the final mockups today.
+[09:04] Priya: Alex said the mockups are done but she still needs your sign-off before sending to dev.
+[09:05] James (Dev Lead): If we get approved designs by end of day we can launch Thursday.
+[09:06] Sarah Chen: Marketing, what about the launch email sequence?
+[09:06] Priya: The third email still has placeholder pricing. We need final pricing confirmed from finance.
+[09:07] Sarah Chen: Marcus, can you chase finance today? If pricing is not confirmed by noon tomorrow, escalate to the finance director.
+[09:08] Marcus: I will send them a Slack message now.
+[09:09] James: Our CDN setup will not handle a spike if this gets press coverage. We should upgrade it.
+[09:10] Sarah Chen: Approved. James, please coordinate with ops to have that live before Thursday.
+[09:11] Marcus: Do we have a plan for enterprise inquiries if launch gets media coverage?
+[09:12] Sarah Chen: Draft a quick inbound response template by Wednesday.
+[09:13] Priya: Sure, sending the calendar invite now.`;
+
+let lastResult = null;
+
+function nav(id, el) {
+  document.querySelectorAll('.panel').forEach((panel) => panel.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach((item) => item.classList.remove('active'));
+  document.getElementById(`panel-${id}`).classList.add('active');
+  if (el) el.classList.add('active');
+  if (id === 'output' && lastResult) {
+    mirrorOutput(lastResult);
+  }
+}
+
+function loadDemo() {
+  document.getElementById('transcript').value = DEMO;
+  document.getElementById('org').value = 'Recruitment Team';
+  document.getElementById('mtype').value = 'Strategy Meeting';
+  setStatus('Demo transcript loaded. Run the agent to generate results.', '');
+}
+
+function setStatus(message, type) {
+  const el = document.getElementById('status');
+  el.className = `status-box${type ? ` ${type}` : ''}`;
+  el.innerHTML = message;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function toText(value, fallback = '') {
+  if (value == null) return fallback;
+  if (typeof value === 'string') return value.trim() || fallback;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map((item) => toText(item)).filter(Boolean).join(', ') || fallback;
+  if (typeof value === 'object') {
+    if (typeof value.text === 'string') return value.text.trim() || fallback;
+    if (typeof value.task === 'string') return value.task.trim() || fallback;
+    if (typeof value.decision === 'string') return value.decision.trim() || fallback;
+    if (typeof value.reason === 'string') return value.reason.trim() || fallback;
+    try { return JSON.stringify(value); } catch { return fallback; }
+  }
+  return fallback;
+}
+
+function asArray(value) {
+  if (Array.isArray(value)) return value;
+  if (value == null || value === '') return [];
+  return [value];
+}
+
+function normalizeResult(raw) {
+  const result = raw || {};
+  const actionItems = asArray(result.actionItems).map((item) => ({
+    task: toText(item.task || item.description || item.action || item.summary, 'Untitled action item'),
+    owner: toText(item.owner || item.assignee, 'Unassigned'),
+    dueDate: toText(item.dueDate || item.deadline || item.due, 'Not specified'),
+    priority: ['HIGH', 'MEDIUM', 'LOW'].includes(String(item.priority).toUpperCase()) ? String(item.priority).toUpperCase() : 'LOW',
+    status: toText(item.status, 'open'),
+    flag: toText(item.flag || item.note || item.reason, '')
+  }));
+
+  const decisions = asArray(result.decisions).map((item) => ({
+    decision: toText(item.decision || item.summary || item.text, 'Decision not specified'),
+    madeBy: toText(item.madeBy || item.owner || item.author, 'Team'),
+    contested: Boolean(item.contested)
+  }));
+
+  const unresolvedQuestions = asArray(result.unresolvedQuestions)
+    .map((item) => toText(item, ''))
+    .filter(Boolean)
+    .map((item) => item.replace(/^\[object Object\]$/i, ''))
+    .filter(Boolean);
+
+  const agentDecisions = asArray(result.agentDecisions).map((item) => ({
+    decision: toText(item.decision || item.branch || item.action, 'Proceed automatically'),
+    reason: toText(item.reason || item.details || item.note, ''),
+    severity: ['Low', 'Medium', 'High'].includes(item.severity) ? item.severity : 'Medium',
+    notify: toText(item.notify || item.escalateTo || item.team || item.owner, 'Meeting Organizer'),
+    recommendedAction: toText(item.recommendedAction || item.nextStep || item.action, 'Review and confirm')
+  }));
+
+  const escalations = asArray(result.escalations).map((item) => ({
+    reason: toText(item.reason || item.note || item.details, 'Escalation required'),
+    severity: ['Low', 'Medium', 'High'].includes(item.severity) ? item.severity : 'Medium',
+    notify: toText(item.notify || item.escalateTo || item.team, 'Meeting Organizer'),
+    recommendedAction: toText(item.recommendedAction || item.nextAction || item.action, 'Review and respond')
+  }));
+
+  const participants = asArray(result.participants).map((item) => toText(item, '')).filter(Boolean);
+  const workflow = asArray(result.workflow).map((item) => ({
+    stage: toText(item.stage || item.name || item.title, 'Stage'),
+    status: toText(item.status, 'done'),
+    detail: toText(item.detail || item.description, '')
+  }));
+
+  return {
+    summary: toText(result.summary, 'No summary available.'),
+    meetingType: toText(result.meetingType, 'General Meeting'),
+    participants,
+    actionItems,
+    decisions,
+    unresolvedQuestions,
+    agentDecisions,
+    escalations,
+    slackMessage: toText(result.slackMessage, ''),
+    emailSubject: toText(result.emailSubject, ''),
+    emailDraft: toText(result.emailDraft || result.emailBody, ''),
+    workflow,
+    source: toText(result.source, 'heuristic'),
+    mode: toText(result.mode, 'offline'),
+    totals: result.totals || {
+      actions: actionItems.length,
+      decisions: decisions.length,
+      escalations: escalations.length,
+      highPriority: actionItems.filter((item) => item.priority === 'HIGH').length
+    }
+  };
+}
+
+function formatMode(result) {
+  const mode = result.mode === 'llm' ? 'Groq + structured fallback' : 'Heuristic pipeline';
+  document.getElementById('mode-pill').textContent = `${mode} · ${result.source}`;
+}
+
+function metricCard(value, label, tone) {
+  return `<div class="metric ${tone}"><div class="metric-value">${escapeHtml(value)}</div><div class="metric-label">${escapeHtml(label)}</div></div>`;
+}
+
+function renderListItem(item) {
+  const tone = item.priority === 'HIGH' ? 'high' : item.priority === 'MEDIUM' ? 'medium' : 'low';
+  const owner = escapeHtml(item.owner || 'Unassigned');
+  const dueDate = escapeHtml(item.dueDate || 'Not specified');
+  const status = escapeHtml(item.status || 'open');
+  const flag = item.flag ? `<div class="list-flag">⚑ ${escapeHtml(item.flag)}</div>` : '';
+  return `
+    <div class="list-item ${tone}">
+      <div class="list-title">${escapeHtml(item.task || 'Untitled action item')}</div>
+      <div class="list-meta">
+        <span class="pill gray">Priority: ${escapeHtml(item.priority || 'LOW')}</span>
+        <span>Owner: <strong>${owner}</strong></span>
+        <span>Due: <strong>${dueDate}</strong></span>
+        <span>Status: <strong>${status}</strong></span>
+      </div>
+      ${flag}
+    </div>`;
+}
+
+function renderDecisionItem(item) {
+  return `
+    <div class="list-item">
+      <div class="list-title">${item.contested ? '<span class="pill amber" style="margin-right:8px">Contested</span>' : ''}${escapeHtml(item.decision || 'Decision not specified')}</div>
+      <div class="list-meta">
+        <span>Made by <strong>${escapeHtml(item.madeBy || 'Team')}</strong></span>
+      </div>
+    </div>`;
+}
+
+function renderEscalationItem(item) {
+  return `
+    <div class="list-item ${item.severity === 'High' ? 'high' : item.severity === 'Medium' ? 'medium' : 'low'}">
+      <div class="list-title">${escapeHtml(item.reason || 'Escalation required')}</div>
+      <div class="list-meta">
+        <span class="pill ${item.severity === 'High' ? 'red' : item.severity === 'Medium' ? 'amber' : 'green'}">${escapeHtml(item.severity || 'Medium')}</span>
+        <span>Notify <strong>${escapeHtml(item.notify || 'Meeting Organizer')}</strong></span>
+      </div>
+      <div class="list-flag">Recommended action: ${escapeHtml(item.recommendedAction || 'Review and respond')}</div>
+    </div>`;
+}
+
+function renderAgentDecisionItem(item) {
+  const pill = item.severity === 'High' ? 'red' : item.severity === 'Medium' ? 'amber' : 'green';
+  return `
+    <div class="list-item">
+      <div class="list-title">${escapeHtml(item.decision || 'Proceed automatically')}</div>
+      <div class="list-meta">
+        <span class="pill ${pill}">${escapeHtml(item.severity || 'Medium')}</span>
+        <span>Notify <strong>${escapeHtml(item.notify || 'Meeting Organizer')}</strong></span>
+      </div>
+      <div class="list-flag">Reason: ${escapeHtml(item.reason || 'No additional risk detected')}<br>Recommended action: ${escapeHtml(item.recommendedAction || 'Review and confirm')}</div>
+    </div>`;
+}
+
+function renderQuestions(list) {
+  return list.map((question) => `
+    <div class="question"><div class="question-mark">?</div><div>${escapeHtml(question)}</div></div>`
+  ).join('');
+}
+
+function renderWorkflow(workflow) {
+  if (!workflow.length) return '<div class="body-copy">No workflow stages returned.</div>';
+  return `<div class="workflow">${workflow.map((step) => `
+    <div class="workflow-step">
+      <strong>${escapeHtml(step.stage || 'Stage')}</strong>
+      <span>${escapeHtml(step.detail || step.status || 'done')}</span>
+    </div>
+  `).join('')}</div>`;
+}
+
+function buildOutput(result, fmt) {
+  const totalActions = result.totals.actions ?? result.actionItems.length;
+  const totalDecisions = result.totals.decisions ?? result.decisions.length;
+  const totalEscalations = result.totals.escalations ?? result.escalations.length;
+  const highPriority = result.totals.highPriority ?? result.actionItems.filter((item) => item.priority === 'HIGH').length;
+  const participants = result.participants.length ? result.participants.join(', ') : 'None detected';
+
+  let html = `
+    <div class="output-head">
+      <div>
+        <h3>Workflow Results</h3>
+        <p>${escapeHtml(result.meetingType)} · ${escapeHtml(participants)}</p>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-ghost btn-sm" onclick="copyRendered()">📋 Copy Full Output</button>
+      </div>
+    </div>
+
+    <div class="metrics">
+      ${metricCard(totalActions, 'Total Actions', 'a')}
+      ${metricCard(totalDecisions, 'Total Decisions', 'b')}
+      ${metricCard(totalEscalations, 'Total Escalations', 'c')}
+      ${metricCard(highPriority, 'High Priority Items', 'd')}
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><div class="ci ci-blue">🧠</div>Summary</div>
+        <span class="pill ${result.mode === 'llm' ? 'blue' : 'gray'}">${escapeHtml(result.source)} · ${escapeHtml(result.mode)}</span>
+      </div>
+      <div class="card-body">
+        <div class="summary-text">${escapeHtml(result.summary)}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><div class="ci ci-purple">🤖</div>Agent Decisions</div>
+        <span class="card-note">Branching logic: proceed, clarify, or escalate</span>
+      </div>
+      <div class="card-body"><div class="list">${result.agentDecisions.length ? result.agentDecisions.map(renderAgentDecisionItem).join('') : '<div class="body-copy">No agent decisions returned.</div>'}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><div class="ci ci-red">🚨</div>Escalations</div>
+        <span class="card-note">Human review required where needed</span>
+      </div>
+      <div class="card-body"><div class="list">${result.escalations.length ? result.escalations.map(renderEscalationItem).join('') : '<div class="body-copy">No escalations required.</div>'}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><div class="ci ci-green">✅</div>Action Items</div>
+        <button class="btn btn-ghost btn-sm" onclick="copySection('action-items')">Copy</button>
+      </div>
+      <div class="card-body"><div id="action-items" class="list">${result.actionItems.length ? result.actionItems.map(renderListItem).join('') : '<div class="body-copy">No action items returned.</div>'}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><div class="ci ci-amber">⚡</div>Decisions</div>
+        <span class="card-note">Detected from explicit or implied commitments</span>
+      </div>
+      <div class="card-body"><div class="list">${result.decisions.length ? result.decisions.map(renderDecisionItem).join('') : '<div class="body-copy">No decisions detected.</div>'}</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><div class="ci ci-amber">❓</div>Unresolved Questions</div>
+        <span class="card-note">Rendered as readable text only</span>
+      </div>
+      <div class="card-body">${result.unresolvedQuestions.length ? renderQuestions(result.unresolvedQuestions) : '<div class="body-copy">No unresolved questions detected.</div>'}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title"><div class="ci ci-green">🧭</div>Workflow Pipeline</div>
+        <span class="card-note">Autonomous processing path</span>
+      </div>
+      <div class="card-body">${renderWorkflow(result.workflow)}</div>
+    </div>`;
+
+  if (fmt === 'both' || fmt === 'slack') {
+    html += `
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="ci ci-purple">#</div>Slack Message</div>
+          <button class="btn btn-ghost btn-sm" onclick="copySection('slack-message')">Copy</button>
+        </div>
+        <div class="card-body"><div id="slack-message" class="codebox">${escapeHtml(result.slackMessage || '')}</div></div>
+      </div>`;
+  }
+
+  if (fmt === 'both' || fmt === 'email') {
+    html += `
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><div class="ci ci-blue">✉</div>Email Draft</div>
+          <button class="btn btn-ghost btn-sm" onclick="copySection('email-draft')">Copy</button>
+        </div>
+        <div class="card-body">
+          <div class="email-subject">Subject: ${escapeHtml(result.emailSubject || '')}</div>
+          <div id="email-draft" class="codebox">${escapeHtml(result.emailDraft || '')}</div>
+        </div>
+      </div>`;
+  }
+
+  return html;
+}
+
+function mirrorOutput(result) {
+  const fmt = document.getElementById('fmt').value;
+  const html = buildOutput(result, fmt);
+  const primary = document.getElementById('output-content');
+  const secondary = document.getElementById('output-content-2');
+  if (primary) primary.innerHTML = html;
+  if (secondary) secondary.innerHTML = html;
+}
+
+function setLoadingState() {
+  const loading = `
+    <div class="output-loading">
+      <div style="width:100%">
+        <div class="skeleton big"></div>
+        <div class="skeleton" style="width:70%"></div>
+        <div class="skeleton" style="width:88%"></div>
+        <div class="skeleton" style="width:52%"></div>
+        <div class="skeleton" style="width:80%"></div>
+      </div>
+    </div>`;
+  document.getElementById('output-content').innerHTML = loading;
+  document.getElementById('output-content-2').innerHTML = loading;
+}
+
+function setErrorState(message) {
+  const html = `
+    <div class="output-error">
+      <div>
+        <div class="empty-icon">⚠</div>
+        <div class="empty-title">Analysis failed</div>
+        <div class="empty-copy">${escapeHtml(message)}</div>
+      </div>
+    </div>`;
+  document.getElementById('output-content').innerHTML = html;
+  document.getElementById('output-content-2').innerHTML = html;
+}
+
+function setSuccessState(result) {
+  const html = buildOutput(result, document.getElementById('fmt').value);
+  document.getElementById('output-content').innerHTML = html;
+  document.getElementById('output-content-2').innerHTML = html;
+}
+
+async function runAgent() {
+  const transcript = document.getElementById('transcript').value.trim();
+  if (!transcript) {
+    setStatus('Please paste a transcript first.', 'error');
+    return;
+  }
+  if (transcript.length < 50) {
+    setStatus('Transcript too short. Paste a longer meeting transcript.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  setLoadingState();
+
+  const steps = [
+    [0, 'Step 1/5: Normalizing transcript...'],
+    [800, 'Step 2/5: Extracting participants and decisions...'],
+    [1600, 'Step 3/5: Extracting action items and owners...'],
+    [2400, 'Step 4/5: Detecting risks, blockers, and escalations...'],
+    [3200, 'Step 5/5: Formatting Slack and email outputs...']
+  ];
+  steps.forEach(([delay, message]) => {
+    setTimeout(() => {
+      if (btn.disabled) setStatus(`<span class="spinner"></span>${message}`, 'running');
+    }, delay);
+  });
+
+  try {
+    const response = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transcript,
+        org: document.getElementById('org').value || 'the team',
+        meetingType: document.getElementById('mtype').value
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Server error');
+
+    const normalized = normalizeResult(data);
+    lastResult = normalized;
+    formatMode(normalized);
+    setSuccessState(normalized);
+    setStatus(`✓ Complete — ${normalized.totals.actions} actions · ${normalized.totals.decisions} decisions · ${normalized.totals.escalations} escalations`, 'done');
+    nav('output', document.querySelector('.nav-item:nth-child(2)'));
+  } catch (error) {
+    setErrorState(error.message);
+    setStatus(`Error: ${error.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function copySection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  navigator.clipboard.writeText(el.innerText || el.textContent || '').catch(() => {});
+}
+
+function copyRendered() {
+  if (!lastResult) return;
+  const payload = [
+    `Summary: ${lastResult.summary}`,
+    '',
+    'Action Items:',
+    ...lastResult.actionItems.map((item) => `- ${item.task} | Owner: ${item.owner} | Due: ${item.dueDate} | Priority: ${item.priority} | Status: ${item.status}`),
+    '',
+    'Agent Decisions:',
+    ...lastResult.agentDecisions.map((item) => `- ${item.decision} | ${item.reason} | Notify: ${item.notify}`),
+    '',
+    'Escalations:',
+    ...lastResult.escalations.map((item) => `- ${item.reason} | Severity: ${item.severity} | Notify: ${item.notify}`),
+    '',
+    'Slack:',
+    lastResult.slackMessage,
+    '',
+    'Email Draft:',
+    `Subject: ${lastResult.emailSubject}`,
+    lastResult.emailDraft
+  ].join('\n');
+  navigator.clipboard.writeText(payload).catch(() => {});
+}
+
+(function init() {
+  document.getElementById('output-content-2').innerHTML = document.getElementById('output-content').innerHTML;
+  document.getElementById('mode-pill').textContent = 'Ready';
+})();
+</script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meeting to Action Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070B16;
+  --bg2:#0B1120;
+  --surface:#10182B;
+  --surface2:#141D33;
+  --surface3:#17243E;
+  --line:#27324D;
+  --line2:#324062;
+  --text:#F4F7FF;
+  --muted:#97A5C6;
+  --subtle:#607095;
+  --accent:#7C8CFF;
+  --accent2:#45D0C0;
+  --good:#37D67A;
+  --warn:#F5A524;
+  --bad:#FF6B6B;
+  --shadow:0 24px 70px rgba(0,0,0,.35);
+}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:'DM Sans',sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(124,140,255,.22), transparent 30%),
+    radial-gradient(circle at 80% 10%, rgba(69,208,192,.16), transparent 28%),
+    linear-gradient(180deg, #050814 0%, #090F1E 100%);
+  color:var(--text);
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.shell{min-height:100vh;display:grid;grid-template-rows:auto 1fr}
+.topbar{
+  display:flex;align-items:center;gap:16px;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(8,12,22,.75);backdrop-filter:blur(18px);position:sticky;top:0;z-index:10
+}
+.brand{display:flex;flex-direction:column;gap:2px}
+.brand h1{font-family:'Space Grotesk',sans-serif;font-size:20px;letter-spacing:-.4px}
+.brand p{font-size:12px;color:var(--muted)}
+.status-pill{margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(55,214,122,.12);border:1px solid rgba(55,214,122,.24);font-size:12px;color:#C9F6DA}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 6px rgba(55,214,122,.12)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0}
+.sidebar{
+  border-right:1px solid rgba(255,255,255,.08);background:rgba(9,14,27,.72);backdrop-filter:blur(16px);padding:20px 16px;overflow:auto
+}
+.nav-group{margin-bottom:18px}
+.nav-label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--subtle);margin:0 0 8px 10px}
+.nav-item{
+  width:100%;display:flex;align-items:center;gap:10px;padding:12px 12px;border-radius:14px;border:1px solid transparent;
+  background:transparent;color:var(--muted);transition:.18s ease;text-align:left;margin-bottom:6px
+}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.nav-item.active{background:linear-gradient(135deg, rgba(124,140,255,.18), rgba(69,208,192,.12));border-color:rgba(124,140,255,.28);color:var(--text);box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.nav-icon{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.06);font-size:13px}
+.nav-text{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.nav-text strong{font-size:13px;font-weight:600}
+.nav-text span{font-size:11px;color:inherit;opacity:.8}
+.footer-note{margin-top:20px;padding:14px 12px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);color:var(--muted);font-size:12px;line-height:1.6}
+.main{min-width:0;overflow:auto;padding:28px}
+.panel{display:none;animation:fadeIn .18s ease}
+.panel.active{display:block}
+@keyframes fadeIn{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grid-2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:22px}
+.card{
+  background:linear-gradient(180deg, rgba(16,24,43,.92), rgba(12,18,33,.92));border:1px solid rgba(255,255,255,.08);border-radius:22px;
+  box-shadow:var(--shadow);overflow:hidden
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.06)}
+.card-body{padding:20px}
+.kicker{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--subtle);margin-bottom:6px}
+.title{font-family:'Space Grotesk',sans-serif;font-size:30px;line-height:1.04;letter-spacing:-.5px;margin-bottom:10px}
+.subtitle{font-size:14px;color:var(--muted);line-height:1.6;max-width:70ch}
+.form-grid{display:grid;grid-template-columns:1fr 220px 220px;gap:12px;margin:18px 0}
+.field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--subtle);margin:0 0 8px 4px}
+input[type=text],select,textarea{
+  width:100%;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--text);outline:none;
+  transition:.18s ease;padding:12px 14px
+}
+textarea{min-height:290px;resize:vertical;line-height:1.7;font-family:'DM Mono',monospace;font-size:12px}
+input[type=text]:focus,select:focus,textarea:focus{border-color:rgba(124,140,255,.6);box-shadow:0 0 0 4px rgba(124,140,255,.12)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;border:none;border-radius:14px;padding:12px 16px;font-weight:600;transition:.18s ease
+}
+.btn-primary{background:linear-gradient(135deg, var(--accent), var(--accent2));color:#06101E}
+.btn-primary:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.btn-secondary{background:rgba(255,255,255,.05);color:var(--text);border:1px solid rgba(255,255,255,.08)}
+.btn-secondary:hover{background:rgba(255,255,255,.08)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.select-inline{width:auto;min-width:210px}
+.helper{font-size:12px;color:var(--muted);line-height:1.6;margin-top:12px}
+.state-box{
+  border-radius:20px;padding:20px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)
+}
+.state-empty{display:grid;place-items:center;text-align:center;padding:48px 24px;min-height:360px}
+.state-empty .emoji{font-size:42px;margin-bottom:14px}
+.state-empty h3{font-family:'Space Grotesk',sans-serif;font-size:22px;margin-bottom:8px}
+.state-empty p{color:var(--muted);max-width:52ch;line-height:1.7}
+.state-error{border-color:rgba(255,107,107,.24);background:rgba(255,107,107,.08)}
+.state-success{border-color:rgba(55,214,122,.24);background:rgba(55,214,122,.08)}
+.state-loading{display:grid;place-items:center;min-height:360px;text-align:center}
+.spinner{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.12);border-top-color:var(--accent);animation:spin .8s linear infinite;margin:0 auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.metric-num{font-size:30px;font-weight:700;line-height:1;margin-bottom:6px}
+.metric-label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--subtle)}
+.pipeline{display:grid;gap:10px}
+.stage{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.stage strong{font-size:13px}
+.stage span{font-size:12px;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.badge-high{background:rgba(255,107,107,.12);color:#FFB1B1;border:1px solid rgba(255,107,107,.24)}
+.badge-med{background:rgba(245,165,36,.12);color:#FFD79A;border:1px solid rgba(245,165,36,.24)}
+.badge-low{background:rgba(55,214,122,.12);color:#C9F6DA;border:1px solid rgba(55,214,122,.24)}
+.badge-info{background:rgba(124,140,255,.12);color:#D0D7FF;border:1px solid rgba(124,140,255,.24)}
+.section{margin-bottom:18px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.section-head h2{font-family:'Space Grotesk',sans-serif;font-size:18px;letter-spacing:-.3px}
+.section-head p{font-size:12px;color:var(--muted)}
+.list{display:grid;gap:10px}
+.item{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-left:4px solid transparent;border-radius:16px;padding:14px 16px
+}
+.item.high{border-left-color:var(--bad)}
+.item.medium{border-left-color:var(--warn)}
+.item.low{border-left-color:var(--good)}
+.item-title{font-weight:700;margin-bottom:8px;line-height:1.4}
+.item-meta{display:flex;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:12px;line-height:1.5}
+.item-flag{margin-top:10px;font-size:12px;color:#FFD79A}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);font-size:12px;color:var(--text)}
+.copy-btn{padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:var(--text);font-size:12px}
+.copy-btn:hover{background:rgba(255,255,255,.08)}
+.plain{white-space:pre-wrap;line-height:1.75;font-size:13px;color:var(--text)}
+.mono{white-space:pre-wrap;font-family:'DM Mono',monospace;font-size:12px;line-height:1.75;color:#D9E2FF;background:rgba(6,10,20,.65);border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,.06)}
+.note{font-size:12px;color:var(--muted);line-height:1.7}
+.arch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.arch-node{padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);font-size:12px;line-height:1.6;text-align:center}
+.arch-arrow{display:grid;place-items:center;color:var(--subtle);font-size:20px}
+.tab-panel{display:none}.tab-panel.active{display:block}
+@media (max-width: 1180px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:flex;gap:12px;overflow:auto;border-right:none;border-bottom:1px solid rgba(255,255,255,.08)}
+  .nav-group{min-width:220px;margin-bottom:0}
+  .main{padding:18px}
+  .grid-2,.form-grid,.metrics,.arch{grid-template-columns:1fr}
+  .status-pill{display:none}
+}
+@media (max-width: 720px){
+  .topbar{padding:16px}
+  .title{font-size:24px}
+  .card-body,.card-head{padding:16px}
+  textarea{min-height:220px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <h1>Meeting to Action Pipeline</h1>
+      <p>Autonomous meeting workflow automation with extraction, branching, and escalation</p>
+    </div>
+    <div class="status-pill"><span class="status-dot"></span><span id="modeLabel">Ready</span></div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="nav-group">
+        <div class="nav-label">Workflow</div>
+        <button class="nav-item active" data-panel="agent" onclick="showPanel('agent', this)">
+          <span class="nav-icon">⚡</span>
+          <span class="nav-text"><strong>Run Agent</strong><span>Transcript to workflow output</span></span>
+        </button>
+        <button class="nav-item" data-panel="output" onclick="showPanel('output', this)">
+          <span class="nav-icon">📋</span>
+          <span class="nav-text"><strong>Results</strong><span>Actions, decisions, escalations</span></span>
+        </button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Assignment</div>
+        <button class="nav-item" data-panel="writeup" onclick="showPanel('writeup', this)">
+          <span class="nav-icon">📄</span>
+          <span class="nav-text"><strong>Write-Up</strong><span>Architecture and rubric alignment</span></span>
+        </button>
+      </div>
+
+      <div class="footer-note">
+        Built for local execution via Node.js + Express. The backend can use Groq when available and falls back to a deterministic workflow engine so the app still runs cleanly without fragile UI behavior.
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="tab-panel active" id="panel-agent">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="kicker">Input</div>
+                <div class="title">Paste a transcript and let the agent branch</div>
+                <div class="subtitle">The backend extracts participants, decisions, action items, unresolved questions, agent decisions, and escalations. The UI only renders validated structured data, so undefined values and object dumps are suppressed.</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="org">Team / Organization</label>
+                  <input id="org" type="text" placeholder="e.g. Product Team, Acme Corp">
+                </div>
+                <div class="field">
+                  <label for="mtype">Meeting Type</label>
+                  <select id="mtype">
+                    <option>Strategy Meeting</option>
+                    <option>Sprint Planning</option>
+                    <option>Daily Standup</option>
+                    <option>Client Call</option>
+                    <option>Incident Review</option>
+                    <option>Finance Review</option>
+                    <option>Legal Review</option>
+                    <option>General Meeting</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="fmt">View Mode</label>
+                  <select id="fmt" class="select-inline">
+                    <option value="both">Full Workflow</option>
+                    <option value="actions">Actions Only</option>
+                    <option value="alerts">Escalations Only</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="transcript">Transcript</label>
+                <textarea id="transcript" placeholder="Paste the raw transcript here. Speaker labels, timestamps, crosstalk, and messy notes are fine."></textarea>
+              </div>
+
+              <div class="controls">
+                <button id="runBtn" class="btn btn-primary" onclick="runAgent()">⚡ Run Agent</button>
+                <button class="btn btn-secondary" onclick="loadDemo()">Load Demo</button>
+                <button class="btn btn-secondary" onclick="clearInput()">Clear</button>
+              </div>
+              <div class="helper">The app now supports offline heuristic processing when no Groq key is configured, so the workflow still demonstrates extraction, branching, and escalation logic.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="kicker">Processing</div>
+                <div class="title" style="font-size:24px;margin-bottom:0">Workflow Pipeline</div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="metrics" id="liveMetrics">
+                <div class="metric"><div class="metric-num">0</div><div class="metric-label">Total Actions</div></div>
+                <div class="metric"><div class="metric-num">0</div><div class="metric-label">Total Decisions</div></div>
+                <div class="metric"><div class="metric-num">0</div><div class="metric-label">Total Escalations</div></div>
+                <div class="metric"><div class="metric-num">0</div><div class="metric-label">High Priority</div></div>
+              </div>
+              <div style="height:14px"></div>
+              <div class="pipeline" id="pipelinePreview">
+                <div class="stage"><strong>Extract Participants</strong><span>Waiting for input</span></div>
+                <div class="stage"><strong>Extract Decisions</strong><span>Waiting for input</span></div>
+                <div class="stage"><strong>Extract Action Items</strong><span>Waiting for input</span></div>
+                <div class="stage"><strong>Assign Owners</strong><span>Waiting for input</span></div>
+                <div class="stage"><strong>Identify Risks</strong><span>Waiting for input</span></div>
+                <div class="stage"><strong>Detect Missing Info</strong><span>Waiting for input</span></div>
+                <div class="stage"><strong>Generate Slack Message</strong><span>Waiting for input</span></div>
+                <div class="stage"><strong>Generate Email Summary</strong><span>Waiting for input</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-output">
+        <div id="outputHost" class="card">
+          <div class="card-body state-empty" id="outputState">
+            <div>
+              <div class="emoji">📋</div>
+              <h3>No results yet</h3>
+              <p>Run the agent to see structured action items, agent decisions, escalations, workflow stages, Slack output, and an email draft.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="panel-writeup">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="kicker">Assignment Write-Up</div>
+              <div class="title" style="font-size:28px;margin-bottom:0">Why this scores as an agentic workflow</div>
+            </div>
+            <button class="copy-btn" onclick="copyWriteUp()">Copy Write-Up</button>
+          </div>
+          <div class="card-body">
+            <div class="section">
+              <div class="section-head">
+                <div>
+                  <h2>Architecture</h2>
+                  <p>Transcript to workflow to branch-aware output</p>
+                </div>
+              </div>
+              <div class="arch">
+                <div class="arch-node">Raw Meeting Transcript</div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">Extract Participants</div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">Extract Decisions</div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">Extract Action Items</div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">Assign Owners / Detect Risks</div>
+                <div class="arch-arrow">→</div>
+                <div class="arch-node">Generate Escalations + Outputs</div>
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head"><div><h2>What the system does</h2><p>Human-in-the-loop branch logic rather than simple summarization</p></div></div>
+              <div class="note">
+                This project now demonstrates a real workflow automation pattern. The backend extracts action items with owner, due date, priority, and status; classifies decisions; detects unresolved questions; creates agent decisions about what can proceed automatically; and generates explicit escalations when ownership, deadlines, approvals, or dependencies are missing.
+              </div>
+            </div>
+
+            <div class="section">
+              <div class="section-head"><div><h2>Assignment alignment</h2><p>Where the rubric is satisfied</p></div></div>
+              <div class="list">
+                <div class="item"><div class="item-title">Real workflow automation</div><div class="item-meta">The agent does not stop at summarization. It creates a pipeline, assigns owners, marks risks, and produces downstream outputs for Slack and email.</div></div>
+                <div class="item"><div class="item-title">Autonomous decision making</div><div class="item-meta">The system decides whether work can proceed, whether approvals are required, and whether missing information should trigger clarification or escalation.</div></div>
+                <div class="item"><div class="item-title">Branching logic</div><div class="item-meta">High-priority, blocked, finance, legal, infrastructure, and missing-owner cases all branch into different recommendations and notifications.</div></div>
+                <div class="item"><div class="item-title">Human escalation</div><div class="item-meta">Escalations include reason, severity, team/person to notify, and a recommended next action.</div></div>
+                <div class="item"><div class="item-title">Failure handling</div><div class="item-meta">The backend normalizes malformed data, applies defaults, and falls back to deterministic parsing when the LLM response is weak or unavailable.</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const DEMO = `[09:02] Sarah Chen: We need to finalize the Q3 launch plan before Friday.
+[09:03] Marcus: The landing page is waiting on design approval.
+[09:04] Priya: Alex finished the mockups, but she needs Marcus to sign off before she sends them to dev.
+[09:05] Marcus: I'll review them today and send feedback by 3pm.
+[09:06] Sarah Chen: Finance needs to confirm pricing before marketing can publish the email sequence.
+[09:07] James: If pricing is not approved by noon tomorrow, launch is blocked.
+[09:08] Sarah Chen: Then escalate to Finance and get approval before launch.
+[09:09] James: Infrastructure needs a CDN upgrade before press coverage because current capacity will not hold.
+[09:10] Sarah Chen: Approved. James, coordinate with ops and have it live before Thursday.
+[09:11] Marcus: Do we have a plan for enterprise inquiries if media coverage lands before the sales process is ready?
+[09:12] Sarah Chen: Marcus, draft the inbound response template by Wednesday.
+[09:13] Priya: Sure, I'll send the calendar invite for Wednesday 4pm.`;
+
+const DEFAULT_RESULT = {
+  summary: '',
+  meetingType: 'General Meeting',
+  participants: [],
+  actionItems: [],
+  decisions: [],
+  unresolvedQuestions: [],
+  agentDecisions: [],
+  escalations: [],
+  slackMessage: '',
+  emailSubject: '',
+  emailDraft: '',
+  emailBody: '',
+  workflow: [],
+  totals: { actions: 0, decisions: 0, escalations: 0, highPriority: 0 },
+  source: 'ui',
+  mode: 'unknown'
+};
+
+let lastResult = null;
+
+function showPanel(name, button) {
+  document.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach((item) => item.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  button.classList.add('active');
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function textValue(value, fallback = '') {
+  if (value == null) return fallback;
+  if (typeof value === 'string') return value.trim() || fallback;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map((item) => textValue(item, '')).filter(Boolean).join(', ') || fallback;
+  if (typeof value === 'object') {
+    return textValue(value.text || value.task || value.decision || value.reason || value.question || value.name || value.value, fallback);
+  }
+  return fallback;
+}
+
+function normalizeArray(value) {
+  if (Array.isArray(value)) return value;
+  if (value == null || value === '') return [];
+  return [value];
+}
+
+function normalizeResult(raw = {}) {
+  const result = JSON.parse(JSON.stringify(DEFAULT_RESULT));
+  Object.assign(result, raw || {});
+  result.participants = normalizeArray(result.participants).map((item) => textValue(item, '')).filter(Boolean);
+  result.actionItems = normalizeArray(result.actionItems).map((item) => ({
+    task: textValue(item?.task || item?.description || item?.action || item, 'Untitled action item'),
+    owner: textValue(item?.owner || item?.assignee, 'Unassigned'),
+    dueDate: textValue(item?.dueDate || item?.deadline || item?.due, 'Not specified'),
+    priority: ['HIGH', 'MEDIUM', 'LOW'].includes(String(item?.priority).toUpperCase()) ? String(item.priority).toUpperCase() : 'LOW',
+    status: textValue(item?.status, 'open') || 'open',
+    flag: textValue(item?.flag || item?.note || item?.reason, '')
+  }));
+  result.decisions = normalizeArray(result.decisions).map((item) => ({
+    decision: textValue(item?.decision || item?.summary || item, 'Decision not specified'),
+    madeBy: textValue(item?.madeBy || item?.owner || item?.author, 'Team'),
+    contested: Boolean(item?.contested)
+  }));
+  result.unresolvedQuestions = normalizeArray(result.unresolvedQuestions).map((item) => textValue(item, '')).filter(Boolean);
+  result.agentDecisions = normalizeArray(result.agentDecisions).map((item) => ({
+    decision: textValue(item?.decision, 'Proceed automatically'),
+    reason: textValue(item?.reason, ''),
+    severity: ['Low', 'Medium', 'High'].includes(item?.severity) ? item.severity : 'Medium',
+    notify: textValue(item?.notify, 'Meeting Organizer'),
+    recommendedAction: textValue(item?.recommendedAction, 'Review and confirm')
+  }));
+  result.escalations = normalizeArray(result.escalations).map((item) => ({
+    reason: textValue(item?.reason, 'Escalation required'),
+    severity: ['Low', 'Medium', 'High'].includes(item?.severity) ? item.severity : 'Medium',
+    notify: textValue(item?.notify, 'Meeting Organizer'),
+    recommendedAction: textValue(item?.recommendedAction, 'Review and respond')
+  }));
+  result.workflow = normalizeArray(result.workflow).map((item) => ({
+    stage: textValue(item?.stage, 'Stage'),
+    status: textValue(item?.status, 'done'),
+    detail: textValue(item?.detail, '')
+  }));
+  result.totals = {
+    actions: Number(result?.totals?.actions ?? result.actionItems.length) || result.actionItems.length,
+    decisions: Number(result?.totals?.decisions ?? result.decisions.length) || result.decisions.length,
+    escalations: Number(result?.totals?.escalations ?? result.escalations.length) || result.escalations.length,
+    highPriority: Number(result?.totals?.highPriority ?? result.actionItems.filter((item) => item.priority === 'HIGH').length) || 0
+  };
+  result.summary = textValue(result.summary, 'No summary provided.');
+  result.meetingType = textValue(result.meetingType, 'General Meeting');
+  result.slackMessage = textValue(result.slackMessage, '');
+  result.emailSubject = textValue(result.emailSubject, 'Meeting follow-up');
+  result.emailDraft = textValue(result.emailDraft || result.emailBody, '');
+  result.emailBody = textValue(result.emailBody || result.emailDraft, result.emailDraft);
+  result.source = textValue(result.source, 'ui');
+  result.mode = textValue(result.mode, 'unknown');
+  return result;
+}
+
+function setStatus(label) {
+  document.getElementById('modeLabel').textContent = label;
+}
+
+function setLoadingState() {
+  document.getElementById('outputHost').innerHTML = `
+    <div class="card-body state-loading">
+      <div>
+        <div class="spinner"></div>
+        <h3 style="font-family:'Space Grotesk',sans-serif;font-size:22px;margin-bottom:8px">Processing transcript</h3>
+        <p style="color:var(--muted);line-height:1.7;max-width:48ch;margin:0 auto">The pipeline is extracting participants, decisions, action items, risks, missing information, and escalations.</p>
+      </div>
+    </div>`;
+}
+
+function setEmptyState() {
+  document.getElementById('outputHost').innerHTML = `
+    <div class="card-body state-empty" id="outputState">
+      <div>
+        <div class="emoji">📋</div>
+        <h3>No results yet</h3>
+        <p>Run the agent to see structured action items, agent decisions, escalations, workflow stages, Slack output, and an email draft.</p>
+      </div>
+    </div>`;
+}
+
+function setErrorState(message) {
+  document.getElementById('outputHost').innerHTML = `
+    <div class="card-body state-empty state-error">
+      <div>
+        <div class="emoji">⚠️</div>
+        <h3>Processing failed</h3>
+        <p>${escapeHtml(message)}</p>
+      </div>
+    </div>`;
+}
+
+function copyText(value) {
+  navigator.clipboard.writeText(value).catch(() => {});
+}
+
+function copyWriteUp() {
+  copyText(document.querySelector('#panel-writeup').innerText);
+}
+
+function metricCard(value, label, accent) {
+  return `<div class="metric"><div class="metric-num" style="color:${accent}">${value}</div><div class="metric-label">${label}</div></div>`;
+}
+
+function priorityBadge(priority) {
+  const cls = priority === 'HIGH' ? 'badge-high' : priority === 'MEDIUM' ? 'badge-med' : 'badge-low';
+  return `<span class="badge ${cls}">${escapeHtml(priority)}</span>`;
+}
+
+function severityBadge(severity) {
+  const cls = severity === 'High' ? 'badge-high' : severity === 'Medium' ? 'badge-med' : 'badge-low';
+  return `<span class="badge ${cls}">${escapeHtml(severity)}</span>`;
+}
+
+function renderListItem(item) {
+  const severityClass = item.priority === 'HIGH' ? 'high' : item.priority === 'MEDIUM' ? 'medium' : 'low';
+  return `
+    <div class="item ${severityClass}">
+      <div class="item-title">${escapeHtml(item.task)}</div>
+      <div class="item-meta">
+        <span><strong>Owner:</strong> ${escapeHtml(item.owner || 'Unassigned')}</span>
+        <span><strong>Due:</strong> ${escapeHtml(item.dueDate || 'Not specified')}</span>
+        <span>${priorityBadge(item.priority)}</span>
+        <span class="badge badge-info">${escapeHtml(item.status || 'open')}</span>
+      </div>
+      ${item.flag ? `<div class="item-flag">${escapeHtml(item.flag)}</div>` : ''}
+    </div>`;
+}
+
+function renderDecisionItem(item) {
+  return `
+    <div class="item">
+      <div class="item-title">${item.contested ? '<span class="badge badge-med" style="margin-right:8px">Contested</span>' : ''}${escapeHtml(item.decision)}</div>
+      <div class="item-meta"><span><strong>Made by:</strong> ${escapeHtml(item.madeBy || 'Team')}</span></div>
+    </div>`;
+}
+
+function renderEscalationItem(item) {
+  return `
+    <div class="item ${item.severity === 'High' ? 'high' : item.severity === 'Medium' ? 'medium' : 'low'}">
+      <div class="item-title">${escapeHtml(item.reason)}</div>
+      <div class="item-meta">
+        <span><strong>Escalate To:</strong> ${escapeHtml(item.notify)}</span>
+        <span>${severityBadge(item.severity)}</span>
+      </div>
+      <div class="item-flag">${escapeHtml(item.recommendedAction)}</div>
+    </div>`;
+}
+
+function renderAgentDecisionItem(item) {
+  return `
+    <div class="item">
+      <div class="item-title">${escapeHtml(item.decision)}</div>
+      <div class="item-meta">
+        <span><strong>Reason:</strong> ${escapeHtml(item.reason)}</span>
+        <span>${severityBadge(item.severity)}</span>
+        <span><strong>Notify:</strong> ${escapeHtml(item.notify)}</span>
+      </div>
+      <div class="item-flag">${escapeHtml(item.recommendedAction)}</div>
+    </div>`;
+}
+
+function buildSections(result, viewMode) {
+  const showActions = viewMode === 'both' || viewMode === 'actions';
+  const showAlerts = viewMode === 'both' || viewMode === 'alerts';
+
+  let html = `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="kicker">Success</div>
+          <div class="title" style="font-size:26px;margin-bottom:0">Workflow complete</div>
+        </div>
+        <button class="copy-btn" onclick="copyText(${JSON.stringify(result.summary)})">Copy Summary</button>
+      </div>
+      <div class="card-body">
+        <div class="metrics">
+          ${metricCard(result.totals.actions, 'Total Actions', 'var(--accent)')}
+          ${metricCard(result.totals.decisions, 'Total Decisions', 'var(--accent2)')}
+          ${metricCard(result.totals.escalations, 'Total Escalations', 'var(--warn)')}
+          ${metricCard(result.totals.highPriority, 'High Priority Items', 'var(--bad)')}
+        </div>
+      </div>
+    </div>
+
+    <div style="height:18px"></div>
+
+    <div class="grid-2">
+      <div>
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Summary</h2><p>${escapeHtml(result.meetingType)} · ${escapeHtml(result.participants.length ? result.participants.join(', ') : 'Participants inferred automatically')}</p></div>
+            <button class="copy-btn" onclick="copyText(${JSON.stringify(result.summary)})">Copy</button>
+          </div>
+          <div class="state-box plain">${escapeHtml(result.summary)}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Participants</h2><p>Normalized names used by the workflow</p></div>
+          </div>
+          <div class="chips">${result.participants.length ? result.participants.map((name) => `<span class="chip">${escapeHtml(name)}</span>`).join('') : '<span class="chip">No participants identified</span>'}</div>
+        </div>
+
+        ${showActions ? `
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Action Items</h2><p>Owner, due date, priority, and status are always rendered with defaults</p></div>
+            <button class="copy-btn" onclick="copyText(${JSON.stringify(result.actionItems.map((item) => `${item.task} | Owner: ${item.owner} | Due: ${item.dueDate} | Priority: ${item.priority} | Status: ${item.status}`).join('\n'))})">Copy</button>
+          </div>
+          <div class="list">${result.actionItems.length ? result.actionItems.map(renderListItem).join('') : '<div class="state-box">No action items identified.</div>'}</div>
+        </div>
+        ` : ''}
+
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Decisions</h2><p>What was decided and who made the call</p></div>
+            <button class="copy-btn" onclick="copyText(${JSON.stringify(result.decisions.map((item) => `${item.madeBy}: ${item.decision}`).join('\n'))})">Copy</button>
+          </div>
+          <div class="list">${result.decisions.length ? result.decisions.map(renderDecisionItem).join('') : '<div class="state-box">No decisions recorded.</div>'}</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section">
+          <div class="section-head"><div><h2>Workflow Stages</h2><p>Agentic pipeline execution trace</p></div></div>
+          <div class="pipeline">${result.workflow.map((stage) => `<div class="stage"><strong>${escapeHtml(stage.stage)}</strong><span>${escapeHtml(stage.detail || stage.status)}</span></div>`).join('')}</div>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Agent Decisions</h2><p>Proceed, clarify, or escalate</p></div>
+          </div>
+          <div class="list">${result.agentDecisions.length ? result.agentDecisions.map(renderAgentDecisionItem).join('') : '<div class="state-box">No agent decisions generated.</div>'}</div>
+        </div>
+
+        ${showAlerts ? `
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Escalations</h2><p>Reason, severity, notify target, next action</p></div>
+            <button class="copy-btn" onclick="copyText(${JSON.stringify(result.escalations.map((item) => `${item.reason} | Notify: ${item.notify} | Severity: ${item.severity} | Action: ${item.recommendedAction}`).join('\n'))})">Copy</button>
+          </div>
+          <div class="list">${result.escalations.length ? result.escalations.map(renderEscalationItem).join('') : '<div class="state-box">No escalations required.</div>'}</div>
+        </div>
+        ` : ''}
+
+        <div class="section">
+          <div class="section-head">
+            <div><h2>Unresolved Questions</h2><p>Displayed as readable text, never as objects</p></div>
+          </div>
+          <div class="list">${result.unresolvedQuestions.length ? result.unresolvedQuestions.map((question) => `<div class="item"><div class="item-title">${escapeHtml(question)}</div></div>`).join('') : '<div class="state-box">No unresolved questions identified.</div>'}</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="height:18px"></div>
+
+    <div class="grid-2">
+      <div class="section">
+        <div class="section-head">
+          <div><h2>Slack Message</h2><p>Copy-ready channel update</p></div>
+          <button class="copy-btn" onclick="copyText(${JSON.stringify(result.slackMessage)})">Copy</button>
+        </div>
+        <div class="mono">${escapeHtml(result.slackMessage || 'No Slack message generated.')}</div>
+      </div>
+      <div class="section">
+        <div class="section-head">
+          <div><h2>Email Draft</h2><p>Formal summary for stakeholders</p></div>
+          <button class="copy-btn" onclick="copyText(${JSON.stringify(result.emailDraft || result.emailBody || '')})">Copy</button>
+        </div>
+        <div class="state-box">
+          <div class="kicker">Subject</div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;margin-bottom:12px">${escapeHtml(result.emailSubject || 'Meeting follow-up')}</div>
+          <div class="mono">${escapeHtml(result.emailDraft || result.emailBody || 'No email draft generated.')}</div>
+        </div>
+      </div>
+    </div>`;
+
+  return html;
+}
+
+function renderOutput(result, viewMode) {
+  const normalized = normalizeResult(result);
+  const host = document.getElementById('outputHost');
+  host.innerHTML = `
+    <div class="card-body">
+      ${buildSections(normalized, viewMode)}
+    </div>`;
+
+  document.getElementById('liveMetrics').innerHTML = [
+    metricCard(normalized.totals.actions, 'Total Actions', 'var(--accent)'),
+    metricCard(normalized.totals.decisions, 'Total Decisions', 'var(--accent2)'),
+    metricCard(normalized.totals.escalations, 'Total Escalations', 'var(--warn)'),
+    metricCard(normalized.totals.highPriority, 'High Priority', 'var(--bad)')
+  ].join('');
+
+  document.getElementById('pipelinePreview').innerHTML = normalized.workflow.length
+    ? normalized.workflow.map((stage) => `<div class="stage"><strong>${escapeHtml(stage.stage)}</strong><span>${escapeHtml(stage.detail || stage.status)}</span></div>`).join('')
+    : `
+      <div class="stage"><strong>Extract Participants</strong><span>Waiting for input</span></div>
+      <div class="stage"><strong>Extract Decisions</strong><span>Waiting for input</span></div>
+      <div class="stage"><strong>Extract Action Items</strong><span>Waiting for input</span></div>
+      <div class="stage"><strong>Assign Owners</strong><span>Waiting for input</span></div>
+      <div class="stage"><strong>Identify Risks</strong><span>Waiting for input</span></div>
+      <div class="stage"><strong>Detect Missing Info</strong><span>Waiting for input</span></div>
+      <div class="stage"><strong>Generate Slack Message</strong><span>Waiting for input</span></div>
+      <div class="stage"><strong>Generate Email Summary</strong><span>Waiting for input</span></div>`;
+
+  const label = normalized.mode === 'llm' ? 'Groq LLM active' : normalized.mode === 'offline' ? 'Heuristic mode active' : normalized.mode === 'fallback' ? 'Heuristic fallback active' : 'Ready';
+  setStatus(label);
+}
+
+function loadDemo() {
+  document.getElementById('transcript').value = DEMO;
+  document.getElementById('org').value = 'Product Team';
+  document.getElementById('mtype').value = 'Strategy Meeting';
+  document.getElementById('fmt').value = 'both';
+  setStatus('Demo loaded');
+}
+
+function clearInput() {
+  document.getElementById('transcript').value = '';
+  document.getElementById('org').value = '';
+  document.getElementById('mtype').value = 'Strategy Meeting';
+  document.getElementById('fmt').value = 'both';
+  lastResult = null;
+  setEmptyState();
+  setStatus('Ready');
+}
+
+async function runAgent() {
+  const transcript = document.getElementById('transcript').value.trim();
+  const org = document.getElementById('org').value.trim() || 'the team';
+  const meetingType = document.getElementById('mtype').value;
+  const viewMode = document.getElementById('fmt').value;
+
+  if (!transcript) {
+    setErrorState('Please paste a transcript before running the agent.');
+    setStatus('Input required');
+    return;
+  }
+
+  if (transcript.length < 50) {
+    setErrorState('Transcript too short. Paste a fuller meeting transcript so the agent has enough signal.');
+    setStatus('Input too short');
+    return;
+  }
+
+  document.getElementById('runBtn').disabled = true;
+  setLoadingState();
+  setStatus('Processing transcript');
+  showPanel('output', document.querySelector('.nav-item[data-panel="output"]'));
+
+  try {
+    const response = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript, org, meetingType })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || 'Server error');
+    }
+
+    lastResult = normalizeResult(data);
+    renderOutput(lastResult, viewMode);
+    setStatus(lastResult.mode === 'llm' ? 'Success' : lastResult.mode === 'offline' ? 'Offline success' : 'Success with fallback');
+  } catch (error) {
+    console.error(error);
+    setErrorState(error.message || 'Failed to analyze transcript.');
+    setStatus('Error');
+  } finally {
+    document.getElementById('runBtn').disabled = false;
+  }
+}
+
+setEmptyState();
+setStatus('Ready');
+</script>
+</body>
+</html>

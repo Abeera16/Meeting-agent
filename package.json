@@ -1,0 +1,13 @@
+{
+  "name": "meeting-action-pipeline",
+  "version": "2.0.0",
+  "description": "AI agent: meeting transcripts → action items (powered by Groq)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.18.2"
+  }
+}
